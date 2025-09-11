@@ -4,6 +4,7 @@ using UnityEngine.Networking;
 using System;
 using Defective.JSON;
 using System.Collections.Generic;
+using static System.Net.WebRequestMethods;
 
 public class SongData
 {
@@ -37,7 +38,7 @@ public class PlayListData
 }
 
 
-public class PullInfoFromServer : MonoBehaviour
+public class GetPlayListFromServer: MonoBehaviour
 {
     string playListData_String = "";
     JSONObject playListData_JSON;
@@ -58,8 +59,6 @@ public class PullInfoFromServer : MonoBehaviour
 
     void Start()
     {
-        Debug.Log("Start");
-        //audioSource = GameObject.Find("Audio Source").GetComponent<AudioSource>();
         GameObject goAudioSource = new GameObject("CoumTech:AudioSource");
         audioSource = goAudioSource.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
@@ -100,7 +99,7 @@ public class PullInfoFromServer : MonoBehaviour
         songToAdIndex = numberOfSongsPerAd;
 
 
-var val_data = playListData_JSON.GetField("data");
+        var val_data = playListData_JSON.GetField("data");
         for(int i = 0; i < val_data.list.Count; i++)
         {
             SongData songData = new SongData();
@@ -182,11 +181,23 @@ var val_data = playListData_JSON.GetField("data");
 
     IEnumerator DownloadAndPlaySong(string url)
     {
-        Debug.Log("DownloadAndPlaySong " + url);
+        // url = "https://cf-preview-media.sndcdn.com/preview/0/30/0zAF6tFWiWmA.128.mp3?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLXByZXZpZXctbWVkaWEuc25kY2RuLmNvbS9wcmV2aWV3LzAvMzAvMHpBRjZ0RldpV21BLjEyOC5tcDMqIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJBV1M6RXBvY2hUaW1lIjoxNzU3NTkxMzIyfX19XX0_&Signature=eOH0~r9AMZ8MuyLoGPiPVzl4t46PyoFmpvv4nsxWoFQj6zfQ9lRrCGQgXP1bzZk0IDxSPQ-6XU505dbLf5wtUTTMfVcn-d7XAxxJl0izSlL2oGx5CyaNCDKnQraA1MKYmITJWBL-HF9h8ix1ym6na-O0vQHWJNsKR3z58rBoUz0l8gyx1mQ0E1yWPCgVIf6iD~Jh~1juOdeDmZqB6rpn~eInmoYwZpnhxnDpxIV~GR2tin4h39yghuEyk-aay4T8k5HuOcQt436Jw-9Shi9Naaqqnn4mH3Jt9tGLjWE9Y3lSWtFa0gtdWsOC5Ez2VH~M8xOjXtXT5uAowAqehxLY2A__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ";
+        Debug.Log("DownloadSong " + url);
         WWW www = new WWW(url);
         yield return www;
 
-        audioSource.clip = www.GetAudioClip(false, true, AudioType.MPEG);
-        audioSource.Play();
+        if(www.error != null)
+        {
+            Debug.Log("Unable to access song url: " + url);
+            yield return false;
+        }
+        else
+        {
+            Debug.Log("Playing " + url);
+            audioSource.clip = www.GetAudioClip(false, true, AudioType.MPEG);
+            audioSource.Play();
+            yield return true;
+        }
+
     }
 }
