@@ -5,6 +5,10 @@ using System;
 using Defective.JSON;
 using System.Collections.Generic;
 using static System.Net.WebRequestMethods;
+using TMPro;
+using Unity.VisualScripting;
+using TMPro.EditorUtilities;
+using UnityEngine.UI;
 
 public class SongData
 {
@@ -73,6 +77,11 @@ public class GetPlayListFromServer: MonoBehaviour
         StartCoroutine(co_GetPlaylistFromServer(SERVER + GET_PLAYLIST_URL, HandlePlaybackData));
     }
 
+    public void GoToNextSong()
+    {
+        audioSource.Stop();
+    }
+
     IEnumerator co_GetPlaylistFromServer(string url, Action<string> callback = null)
     {
         var request = UnityWebRequest.Get(url);
@@ -105,9 +114,11 @@ public class GetPlayListFromServer: MonoBehaviour
             SongData songData = new SongData();
 
             songData.title = val_data.list[i].GetField("title").stringValue;
+            songData.artist = val_data.list[i].GetField("artist").stringValue;
             songData.url = val_data.list[i].GetField("url").stringValue;
-            
-            if(songData.url != null)
+            songData.cover = val_data.list[i].GetField("cover").stringValue;
+
+            if (songData.url != null)
             {
                 playList.songs.Add(songData);
             }
@@ -141,8 +152,9 @@ public class GetPlayListFromServer: MonoBehaviour
         playListIndex += 1;
         while(true)
         {
-            string url = playList.songs[playListIndex].url;
-            yield return StartCoroutine(DownloadAndPlaySong(url));
+            SongData songData = playList.songs[playListIndex];
+            yield return StartCoroutine(DownloadAndPlaySong(songData.url));
+            FillInSongDetails(songData);
             yield return new WaitWhile(() => audioSource.isPlaying);
 
             songToAdIndex--;
@@ -159,6 +171,62 @@ public class GetPlayListFromServer: MonoBehaviour
                 playListIndex = 0;
             }
         }
+    }
+
+    void FillInSongDetails(SongData songData)
+    {
+        GameObject gameObject = GameObject.Find("CoumTech:SongTitle");
+        if(gameObject != null)
+        {
+            TextMeshProUGUI text = gameObject.GetComponentInChildren<TextMeshProUGUI>();
+            if (songData.title != null)
+            {
+                Debug.Log("Fill in Song Title: " + songData.title);
+                text.text = songData.title;
+            }
+            else
+            {
+                text.text = "Unknown";
+            }
+        }
+        gameObject = GameObject.Find("CoumTech:SongArtist");
+        if (gameObject != null)
+        {
+            TextMeshProUGUI text = gameObject.GetComponentInChildren<TextMeshProUGUI>();
+            if (songData.artist != null)
+            {
+                Debug.Log("Fill in Song Artist: " + songData.artist);
+                text.text = songData.artist;
+            }
+            else
+            {
+                text.text = "Unknown";
+            }
+        }
+        gameObject = GameObject.Find("CoumTech:SongAlbumCover");
+        if (gameObject != null)
+        {
+            RawImage image = gameObject.GetComponentInChildren<RawImage>();
+            if (songData.cover != null)
+            {
+                Debug.Log("Fill in Song Album Cover Image: " + songData.cover);
+                StartCoroutine(SetImageFromURL(image, songData.cover));
+            }
+            else
+            {
+                image.texture = null;
+            }
+        }
+    }
+
+    IEnumerator SetImageFromURL(RawImage image, string MediaUrl)
+    {
+        UnityWebRequest request = UnityWebRequestTexture.GetTexture(MediaUrl);
+        yield return request.SendWebRequest();
+        if (request.isNetworkError || request.isHttpError)
+            Debug.Log(request.error);
+        else
+            image.texture = ((DownloadHandlerTexture)request.downloadHandler).texture;
     }
 
     IEnumerator PlayRandomAd()
@@ -183,7 +251,7 @@ public class GetPlayListFromServer: MonoBehaviour
     {
         // url = "https://cf-preview-media.sndcdn.com/preview/0/30/0zAF6tFWiWmA.128.mp3?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLXByZXZpZXctbWVkaWEuc25kY2RuLmNvbS9wcmV2aWV3LzAvMzAvMHpBRjZ0RldpV21BLjEyOC5tcDMqIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJBV1M6RXBvY2hUaW1lIjoxNzU3NTkxMzIyfX19XX0_&Signature=eOH0~r9AMZ8MuyLoGPiPVzl4t46PyoFmpvv4nsxWoFQj6zfQ9lRrCGQgXP1bzZk0IDxSPQ-6XU505dbLf5wtUTTMfVcn-d7XAxxJl0izSlL2oGx5CyaNCDKnQraA1MKYmITJWBL-HF9h8ix1ym6na-O0vQHWJNsKR3z58rBoUz0l8gyx1mQ0E1yWPCgVIf6iD~Jh~1juOdeDmZqB6rpn~eInmoYwZpnhxnDpxIV~GR2tin4h39yghuEyk-aay4T8k5HuOcQt436Jw-9Shi9Naaqqnn4mH3Jt9tGLjWE9Y3lSWtFa0gtdWsOC5Ez2VH~M8xOjXtXT5uAowAqehxLY2A__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ";
         Debug.Log("DownloadSong " + url);
-        WWW www = new WWW(url);
+        WWW www = new WWW(url); // .ToSafeString()
         yield return www;
 
         if(www.error != null)
