@@ -3,76 +3,86 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(RawImage))]
-public class DragAvatar : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class DragParentOfRawImage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    [Tooltip("If enabled, keeps the image fully inside while dragging (not just on release).")]
+    [Tooltip("If enabled, keeps the moved parent fully inside the container while dragging.")]
     public bool clampWhileDragging = false;
 
-    private RectTransform rectTransform;
+    private RectTransform handleRect;     // The RawImage RectTransform (drag handle)
+    private RectTransform movingRect;     // The parent we actually move
+    private RectTransform containerRect;  // The rect we clamp inside (movingRect's parent)
     private Canvas canvas;
-    private CanvasGroup canvasGroup;
+    private CanvasGroup visualGroup;      // For visual feedback (alpha / raycasts)
 
     private void Awake()
     {
-        rectTransform = GetComponent<RectTransform>();
+        handleRect = GetComponent<RectTransform>();
+        movingRect = handleRect.parent as RectTransform;
+        containerRect = movingRect != null ? movingRect.parent as RectTransform : null;
+
         canvas = GetComponentInParent<Canvas>();
-        canvasGroup = gameObject.GetComponent<CanvasGroup>();
-        if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        // Visual feedback lives on the RawImage (so it looks the same as before)
+        visualGroup = gameObject.GetComponent<CanvasGroup>();
+        if (visualGroup == null) visualGroup = gameObject.AddComponent<CanvasGroup>();
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        canvasGroup.alpha = 0.6f;
-        canvasGroup.blocksRaycasts = false;
+        if (visualGroup != null)
+        {
+            visualGroup.alpha = 0.6f;       // Same semi-transparent feedback while dragging
+            visualGroup.blocksRaycasts = false;
+        }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (canvas == null) return;
+        if (canvas == null || movingRect == null) return;
 
-        rectTransform.anchoredPosition += eventData.delta / canvas.scaleFactor;
+        // Move the PARENT instead of the RawImage itself
+        movingRect.anchoredPosition += eventData.delta / canvas.scaleFactor;
 
         if (clampWhileDragging)
-            SnapFullyInsideParent();
+            SnapFullyInsideContainer();
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        canvasGroup.alpha = 1f;
-        canvasGroup.blocksRaycasts = true;
+        if (visualGroup != null)
+        {
+            visualGroup.alpha = 1f;
+            visualGroup.blocksRaycasts = true;
+        }
 
-        // Ensure it ends fully on-screen / inside parent
-        SnapFullyInsideParent();
+        SnapFullyInsideContainer();
     }
 
     /// <summary>
-    /// Moves the element so its bounds are fully inside the parent RectTransform.
-    /// Works with scaled/anchored UI and different Canvas modes.
+    /// Ensures the moved parent (movingRect) is fully inside its container (containerRect).
+    /// Uses local-space bounds so it works with scaling and different canvas modes.
     /// </summary>
-    private void SnapFullyInsideParent()
+    private void SnapFullyInsideContainer()
     {
-        if (rectTransform.parent == null) return;
+        if (movingRect == null || containerRect == null) return;
 
-        var parentRect = rectTransform.parent as RectTransform;
-        if (parentRect == null) return;
+        // Bounds of movingRect relative to container
+        var movedBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(containerRect, movingRect);
+        var containerBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(containerRect, containerRect);
 
-        // Bounds in parent local space
-        var childBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(parentRect, rectTransform);
-        var parentBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(parentRect, parentRect);
+        Vector2 offset = Vector2.zero;
 
-        Vector3 offset = Vector3.zero;
+        if (movedBounds.min.x < containerBounds.min.x)
+            offset.x += containerBounds.min.x - movedBounds.min.x;
+        if (movedBounds.max.x > containerBounds.max.x)
+            offset.x += containerBounds.max.x - movedBounds.max.x;
 
-        if (childBounds.min.x < parentBounds.min.x)
-            offset.x += parentBounds.min.x - childBounds.min.x;
-        if (childBounds.max.x > parentBounds.max.x)
-            offset.x += parentBounds.max.x - childBounds.max.x;
-
-        if (childBounds.min.y < parentBounds.min.y)
-            offset.y += parentBounds.min.y - childBounds.min.y;
-        if (childBounds.max.y > parentBounds.max.y)
-            offset.y += parentBounds.max.y - childBounds.max.y;
+        if (movedBounds.min.y < containerBounds.min.y)
+            offset.y += containerBounds.min.y - movedBounds.min.y;
+        if (movedBounds.max.y > containerBounds.max.y)
+            offset.y += containerBounds.max.y - movedBounds.max.y;
 
         if (offset.sqrMagnitude > 0f)
-            rectTransform.anchoredPosition += (Vector2)offset;
+            movingRect.anchoredPosition += offset;
     }
 }
