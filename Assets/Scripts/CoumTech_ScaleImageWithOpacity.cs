@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(RawImage))]
-public class ScaleImageWithOpacity : MonoBehaviour
+public class CoumTech_ScaleImageWithOpacity : MonoBehaviour
 {
     [Header("Scale Settings")]
     public Vector3 scaleDown = new Vector3(1f, 1f, 1f); // Minimum scale

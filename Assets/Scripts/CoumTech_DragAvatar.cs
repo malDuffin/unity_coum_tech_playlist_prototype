@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(RawImage))]
-public class DragParentOfRawImage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class CoumTech_DragAvatar : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Tooltip("If enabled, keeps the moved parent fully inside the container while dragging.")]
     public bool clampWhileDragging = false;

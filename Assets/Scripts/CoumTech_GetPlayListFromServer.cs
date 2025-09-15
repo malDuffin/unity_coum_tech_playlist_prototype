@@ -42,7 +42,7 @@ public class PlayListData
 }
 
 
-public class GetPlayListFromServer: MonoBehaviour
+public class CoumTech_GetPlayListFromServer : MonoBehaviour
 {
     string playListData_String = "";
     JSONObject playListData_JSON;
