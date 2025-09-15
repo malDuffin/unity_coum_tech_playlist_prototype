@@ -13,6 +13,8 @@ public class DragParentOfRawImage : MonoBehaviour, IBeginDragHandler, IDragHandl
     private RectTransform containerRect;  // The rect we clamp inside (movingRect's parent)
     private Canvas canvas;
     private CanvasGroup visualGroup;      // For visual feedback (alpha / raycasts)
+    
+    private CoumTech_UIManager coumTechUIManager;
 
     private void Awake()
     {
@@ -25,6 +27,8 @@ public class DragParentOfRawImage : MonoBehaviour, IBeginDragHandler, IDragHandl
         // Visual feedback lives on the RawImage (so it looks the same as before)
         visualGroup = gameObject.GetComponent<CanvasGroup>();
         if (visualGroup == null) visualGroup = gameObject.AddComponent<CanvasGroup>();
+
+        coumTechUIManager = GameObject.FindFirstObjectByType<CoumTech_UIManager>();
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -33,6 +37,11 @@ public class DragParentOfRawImage : MonoBehaviour, IBeginDragHandler, IDragHandl
         {
             visualGroup.alpha = 0.6f;       // Same semi-transparent feedback while dragging
             visualGroup.blocksRaycasts = false;
+
+            if(coumTechUIManager)
+            {
+                coumTechUIManager.HideInfoPanel();
+            }
         }
     }
 
